@@ -1,0 +1,9 @@
+{
+  "name": "Powershorebase 2026 Field Ops",
+  "short_name": "Powershorebase",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": []
+}
