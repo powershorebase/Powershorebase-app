@@ -1,106 +1,146 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Powershorebase 2026 — Field Ops</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Powershorebase OPS</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Header -->
+  <!-- Sticky Top App Bar -->
   <header class="app-header">
-    <div class="header-left">
-      <div class="brand-badge">PSB</div>
-      <div>
-        <h1 class="app-title">Powershorebase</h1>
-        <p class="app-subtitle">Field Operations • 2026</p>
+    <div class="brand-wrap">
+      <div class="brand-logo">PS</div>
+      <div class="brand-text">
+        <div class="brand-title">Powershorebase OPS</div>
+        <div id="header-operator-sub" class="brand-sub">Belum login</div>
       </div>
     </div>
-    <div class="header-right">
+    <div class="header-actions">
       <span id="sync-status" class="status-pill offline" title="Status Koneksi">
-        <span class="dot"></span>
-        <span id="sync-text">Offline Ready</span>
+        <span class="status-dot"></span>
+        <span id="sync-text">Offline</span>
       </span>
-      <button id="btn-settings" class="icon-btn" aria-label="Pengaturan">⚙️</button>
+      <button id="queue-pill" class="queue-pill hidden" title="Klik untuk paksa sync">
+        <span id="queue-count">0</span> pending
+      </button>
+      <button id="btn-theme" class="icon-btn" aria-label="Ganti Tema" title="Dark/Light Mode">🌓</button>
+      <button id="btn-auth-profile" class="icon-btn" aria-label="Profil & PIN" title="Login / Profil">🔒</button>
     </div>
   </header>
 
-  <!-- Banner Antrean Offline -->
-  <div id="queue-banner" class="queue-banner hidden">
-    <span>📦 <strong id="queue-count">0</strong> data menunggu sinkronisasi</span>
-    <button id="btn-sync-now" class="btn-sync-mini">Kirim Sekarang</button>
-  </div>
-
-  <!-- Main Content -->
   <main class="app-main">
-    <!-- TAB 1: DAILY REPORT (PRIORITAS) -->
-    <section id="tab-daily" class="tab-panel active">
-      <div class="section-head">
-        <h2>Daily Report Kapal</h2>
-        <p>Input cepat operasional dermaga (pengganti GForm)</p>
+    <!-- TAB 1: COMMAND CENTER DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="section-header">
+        <h2 class="section-title">Command Center</h2>
+        <button id="btn-refresh-all" class="btn btn-ghost btn-sm">🔄 Sync Data</button>
       </div>
 
-      <form id="form-daily" class="card form-card">
-        <div class="form-group">
-          <label>Status Koneksi Kapal</label>
-          <div class="segmented-control">
-            <input type="radio" name="statusKonek" id="status-konek" value="KONEK" checked />
-            <label for="status-konek" class="seg-btn seg-konek">⚡ KAPAL KONEK</label>
+      <div class="kpi-grid">
+        <div class="kpi-card" data-nav="tab-jadwal">
+          <span class="kpi-label">Tim ON Hari Ini</span>
+          <span id="kpi-on-count" class="kpi-value">0</span>
+          <span id="kpi-on-names" class="kpi-sub">Memuat jadwal...</span>
+        </div>
+        <div class="kpi-card" data-nav="tab-maintenance">
+          <span class="kpi-label">Tiket Maint Aktif</span>
+          <span id="kpi-maint-count" class="kpi-value">0</span>
+          <span id="kpi-maint-sub" class="kpi-sub">Open / Proses</span>
+        </div>
+        <div class="kpi-card" data-nav="tab-inventory">
+          <span class="kpi-label">Alert Stok Kritis</span>
+          <span id="kpi-stock-count" class="kpi-value">0</span>
+          <span id="kpi-stock-sub" class="kpi-sub">Menipis &amp; Habis</span>
+        </div>
+        <div class="kpi-card" data-nav="tab-daily">
+          <span class="kpi-label">Daily Check &amp; Sync</span>
+          <span id="kpi-daily-count" class="kpi-value">0</span>
+          <span id="kpi-queue-sub" class="kpi-sub">0 antrean pending</span>
+        </div>
+      </div>
 
+      <div class="quick-actions">
+        <button id="qa-daily" class="quick-btn primary">⚡ Input Daily</button>
+        <button id="qa-maint" class="quick-btn">🛠️ Lapor Maint</button>
+        <button id="qa-wa-report" class="quick-btn">📋 Salin WA</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Aktivitas Terbaru</span>
+          <span class="badge badge-info">Live</span>
+        </div>
+        <div id="dashboard-recent-list" class="item-list">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DAILY CHECK & LOGBOOK -->
+    <section id="tab-daily" class="tab-panel">
+      <div class="section-header">
+        <h2 class="section-title">Daily Check &amp; Logbook</h2>
+      </div>
+
+      <form id="form-daily" class="card">
+        <div class="radio-row">
+          <label class="radio-pill">
+            <input type="radio" name="statusKonek" id="status-konek" value="KONEK" checked />
+            <span>⚡ KONEK</span>
+          </label>
+          <label class="radio-pill">
             <input type="radio" name="statusKonek" id="status-tidak" value="TIDAK KONEK" />
-            <label for="status-tidak" class="seg-btn seg-tidak">⚓ TIDAK KONEK</label>
-          </div>
+            <span>⛔ TIDAK KONEK</span>
+          </label>
         </div>
 
-        <div class="form-row">
+        <div class="form-grid">
           <div class="form-group">
-            <label for="daily-date">Connection Date</label>
+            <label for="daily-date">Tanggal</label>
             <input type="date" id="daily-date" required />
           </div>
           <div class="form-group">
-            <label for="daily-port">Port</label>
+            <label for="daily-port">Pelabuhan / Lokasi</label>
             <select id="daily-port" required>
-              <option value="3">Port 3</option>
-              <option value="4">Port 4</option>
-              <option value="5">Port 5</option>
-              <option value="6">Port 6</option>
+              <option value="Pabelokan">Pabelokan</option>
+              <option value="Marunda">Marunda</option>
+              <option value="Sunda Kelapa">Sunda Kelapa</option>
+              <option value="Lainnya">Lainnya</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="daily-ship">Vessel Name</label>
+          <label for="daily-ship">Nama Kapal</label>
           <input type="text" id="daily-ship" placeholder="Contoh: Petroleum Pioneer / BESTLINK 88" required />
         </div>
 
         <div id="konek-fields">
-          <div class="form-row">
+          <div class="form-grid">
             <div class="form-group">
-              <label for="daily-start">Connection Start</label>
+              <label for="daily-start">Jam Start</label>
               <input type="time" id="daily-start" />
             </div>
             <div class="form-group">
-              <label for="daily-stop">Connection Stop</label>
+              <label for="daily-stop">Jam Stop</label>
               <input type="time" id="daily-stop" />
             </div>
-          </div>
-
-          <div class="form-row">
             <div class="form-group">
-              <label for="daily-kwh">Total Energy (kWh)</label>
+              <label for="daily-kwh">Total kWh</label>
               <input type="number" id="daily-kwh" step="0.01" placeholder="0.00" />
             </div>
             <div class="form-group">
-              <label for="daily-fuel">Fuel Price/Liter (Rp)</label>
+              <label for="daily-fuel">Harga BBM / L</label>
               <input type="number" id="daily-fuel" value="16709" />
             </div>
           </div>
         </div>
 
         <div id="tidak-konek-fields" class="hidden">
-          <div class="form-row">
+          <div class="form-grid">
             <div class="form-group">
               <label for="daily-est-sandar">Estimasi Sandar</label>
               <input type="time" id="daily-est-sandar" />
@@ -111,247 +151,218 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="daily-konfirmasi">Konfirmasi Pengiriman (Tidak Konek)</label>
+            <label for="daily-konfirmasi">Alasan Tidak Konek</label>
             <select id="daily-konfirmasi">
-              <option value="">-- Pilih Konfirmasi --</option>
-              <option value="Sudah Dikirim">Sudah Dikirim</option>
-              <option value="Belum Dikirim">Belum Dikirim</option>
+              <option value="Kapal Tidak Support">Kapal Tidak Support</option>
+              <option value="Cuaca / Gelombang">Cuaca / Gelombang</option>
+              <option value="Perawatan Shorebase">Perawatan Shorebase</option>
+              <option value="Permintaan Kapal">Permintaan Kapal</option>
             </select>
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-grid">
           <div class="form-group">
-            <label for="daily-operator">Operator</label>
+            <label for="daily-operator">Operator Jaga</label>
             <input type="text" id="daily-operator" placeholder="Nama operator jaga" required />
           </div>
           <div class="form-group">
             <label for="daily-status-sandar">Status Sandar</label>
             <select id="daily-status-sandar">
-              <option value="SANDAR">SANDAR (Tidak Konek tapi Sandar / Konek)</option>
-              <option value="TIDAK SANDAR">TIDAK SANDAR</option>
+              <option value="SANDAR">SANDAR</option>
+              <option value="ANCHOR">ANCHOR</option>
+              <option value="SAILING">SAILING</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="daily-notes">Remarks</label>
+          <label for="daily-notes">Catatan</label>
           <textarea id="daily-notes" rows="2" placeholder="Catatan operasional / kendala..."></textarea>
         </div>
 
-        <button type="submit" class="btn-primary">Simpan Daily Report</button>
+        <button type="submit" class="btn btn-primary btn-full">💾 Simpan Daily Check</button>
       </form>
 
-      <div class="card list-card">
-        <div class="card-header-inline">
-          <h3>Riwayat Input Hari Ini</h3>
-          <span id="daily-count-badge" class="badge">0</span>
+      <div class="card">
+        <div class="card-title">
+          <span>Logbook Terbaru</span>
+          <span id="daily-count-badge" class="badge badge-info">0</span>
         </div>
-        <div id="daily-recent-list" class="item-list empty-state">
-          Belum ada laporan hari ini.
-        </div>
+        <div id="daily-recent-list" class="item-list"></div>
       </div>
     </section>
 
-    <!-- TAB 2: TEMUAN MAINTENANCE (PRIORITAS) -->
+    <!-- TAB 3: MAINTENANCE -->
     <section id="tab-maintenance" class="tab-panel">
-      <div class="section-head">
-        <h2>Temuan Maintenance</h2>
-        <p>Catat kerusakan, inspeksi, foto otomatis ke Drive &amp; hyperlink Sheet</p>
+      <div class="section-header">
+        <h2 class="section-title">Maintenance</h2>
+        <button type="button" id="btn-refresh-maint" class="btn btn-ghost btn-sm">🔄 Refresh</button>
       </div>
 
-      <form id="form-maintenance" class="card form-card">
-        <div class="form-row">
+      <form id="form-maintenance" class="card">
+        <div class="form-grid">
           <div class="form-group">
-            <label for="maint-date">Tanggal Temuan</label>
+            <label for="maint-date">Tanggal</label>
             <input type="date" id="maint-date" required />
           </div>
           <div class="form-group">
-            <label for="maint-location">Lokasi / Jetty</label>
+            <label for="maint-location">Lokasi</label>
             <select id="maint-location" required>
-              <option value="Port 3">Port 3</option>
-              <option value="Port 4">Port 4</option>
-              <option value="Port 5">Port 5</option>
-              <option value="Port 6">Port 6</option>
-              <option value="Panel Utama">Panel Utama</option>
-              <option value="Genset / Powerhouse">Genset / Powerhouse</option>
-              <option value="Lainnya">Lainnya</option>
+              <option value="Pabelokan">Pabelokan</option>
+              <option value="Marunda">Marunda</option>
+              <option value="Sunda Kelapa">Sunda Kelapa</option>
             </select>
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-grid">
           <div class="form-group">
-            <label for="maint-unit">Aset / Peralatan</label>
+            <label for="maint-unit">Unit / Peralatan</label>
             <input type="text" id="maint-unit" placeholder="Contoh: Cable reel, Shore Box" required />
           </div>
           <div class="form-group">
             <label for="maint-jenis">Jenis Laporan</label>
             <select id="maint-jenis" required>
               <option value="Temuan Defect">Temuan Defect</option>
-              <option value="Inspeksi Rutin">Inspeksi Rutin</option>
               <option value="Preventive Maintenance">Preventive Maintenance</option>
-              <option value="Perbaikan">Perbaikan</option>
+              <option value="Corrective Repair">Corrective Repair</option>
             </select>
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-grid">
           <div class="form-group">
             <label for="maint-status">Status</label>
             <select id="maint-status" required>
               <option value="OPEN">OPEN</option>
-              <option value="IN PROGRESS">IN PROGRESS</option>
+              <option value="PROSES">PROSES</option>
               <option value="CLOSED">CLOSED</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="maint-pic">Tanggal Closed &amp; PIC</label>
+            <label for="maint-pic">PIC</label>
             <input type="text" id="maint-pic" placeholder="Contoh: 10 Des 2026 - Rifky" required />
           </div>
         </div>
 
         <div class="form-group">
-          <label for="maint-desc">Detail Temuan</label>
+          <label for="maint-desc">Deskripsi Temuan</label>
           <textarea id="maint-desc" rows="2" placeholder="Jelaskan kondisi kerusakan atau temuan..." required></textarea>
         </div>
 
         <div class="form-group">
-          <label for="maint-action">Tindakan Perbaikan</label>
-          <textarea id="maint-action" rows="2" placeholder="Tindakan yang dilakukan (misal: Greasing, Ganti MCB, dll)"></textarea>
+          <label for="maint-action">Tindakan</label>
+          <textarea id="maint-action" rows="2" placeholder="Tindakan yang dilakukan..."></textarea>
         </div>
 
         <div class="form-group">
-          <label for="maint-photo">Dokumentasi Foto (Auto Upload Drive &amp; Hyperlink)</label>
+          <label for="maint-photo">Foto Bukti (Otomatis Watermark)</label>
           <input type="file" id="maint-photo" accept="image/*" capture="environment" />
           <div id="maint-photo-preview" class="photo-preview hidden">
             <img id="maint-photo-img" alt="Preview Foto Maintenance" />
-            <button type="button" id="btn-clear-photo" class="btn-sync-mini">Hapus Foto</button>
+            <button type="button" id="btn-clear-photo" class="btn btn-ghost btn-sm">Hapus Foto</button>
           </div>
         </div>
 
         <div class="form-group">
           <label for="maint-remarks">Remarks</label>
-          <input type="text" id="maint-remarks" placeholder="Catatan tambahan (misal: By Alpan &amp; Andi)" />
+          <input type="text" id="maint-remarks" placeholder="Catatan tambahan (opsional)" />
         </div>
 
-        <button type="submit" class="btn-primary btn-warning">Catat Temuan Maintenance</button>
+        <button type="submit" class="btn btn-primary btn-full">🛠️ Kirim Laporan Maintenance</button>
       </form>
 
-      <div class="card list-card">
-        <div class="card-header-inline">
-          <h3>Tiket Maintenance (Sheet)</h3>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button type="button" id="btn-refresh-maint" class="btn-sync-mini">🔄 Refresh</button>
-            <span id="maint-count-badge" class="badge">0</span>
-          </div>
-        </div>
-        <div id="maint-list" class="item-list empty-state">
-          Memuat tiket maintenance dari Google Sheets...
-        </div>
+      <div class="chip-row" id="maint-filter-chips">
+        <button type="button" class="chip active" data-filter="ALL">Semua</button>
+        <button type="button" class="chip" data-filter="OPEN">Open / Proses</button>
+        <button type="button" class="chip" data-filter="CLOSED">Selesai</button>
       </div>
-    </section>
 
-    <!-- TAB 3: LOGBOOK (TAHAP PENGEMBANGAN) -->
-    <section id="tab-logbook" class="tab-panel">
-      <div class="section-head">
-        <h2>Logbook Kapal Konek</h2>
-        <p>🚧 Tahap Pengembangan — Sinkronisasi penuh dengan Sheet sedang disiapkan</p>
-      </div>
-      <div class="card list-card">
-        <div id="logbook-list" class="item-list empty-state">
-          Belum ada data kapal konek.
+      <div class="card">
+        <div class="card-title">
+          <span>Daftar Tiket</span>
+          <span id="maint-count-badge" class="badge badge-info">0</span>
         </div>
+        <div id="maint-list" class="item-list"></div>
       </div>
     </section>
 
     <!-- TAB 4: JADWAL OPS -->
     <section id="tab-jadwal" class="tab-panel">
-      <div class="section-head">
-        <h2>Jadwal OPS</h2>
-        <p>Lihat &amp; edit roster kerja operator (sinkron langsung ke Sheet)</p>
+      <div class="section-header">
+        <h2 class="section-title">Jadwal OPS</h2>
+        <button type="button" id="btn-reload-jadwal" class="btn btn-ghost btn-sm">🔄 Muat</button>
       </div>
+
       <div class="card">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="jadwal-month-select">Pilih Bulan</label>
-            <select id="jadwal-month-select">
-              <option value="">Memuat daftar bulan...</option>
-            </select>
-          </div>
-          <div class="form-group" style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
-            <button type="button" id="btn-reload-jadwal" class="btn-secondary">🔄 Muat Ulang</button>
-            <button type="button" id="btn-toggle-jadwal-edit" class="btn-secondary">🔒 Terkunci</button>
-          </div>
+        <div class="form-grid" style="margin-bottom: 10px;">
+          <select id="jadwal-month-select"></select>
+          <button type="button" id="btn-toggle-jadwal-edit" class="btn btn-ghost">🔒 Terkunci</button>
         </div>
-        <div id="jadwal-today-summary" class="jadwal-summary-box" style="display:none;"></div>
-        <p id="jadwal-edit-hint" class="muted" style="margin-bottom:10px;font-size:0.82rem;">Mode Baca aktif (aman dari kepencet). Tekan <strong>🔒 Terkunci</strong> untuk mengaktifkan mode edit.</p>
-        <div id="jadwal-container" class="jadwal-container empty-state">
-          Tekan "Muat Ulang" untuk mengambil data dari Google Sheets.
-        </div>
+        <div id="jadwal-today-summary" class="jadwal-summary-box hidden"></div>
+        <p id="jadwal-edit-hint" class="list-card-meta" style="margin: 0 0 10px;">
+          Mode Baca aktif (aman dari kepencet). Admin dapat menekan <strong>🔒 Terkunci</strong> untuk edit.
+        </p>
+        <div id="jadwal-container" class="jadwal-table-wrap"></div>
       </div>
     </section>
 
     <!-- TAB 5: INVENTORY -->
     <section id="tab-inventory" class="tab-panel">
-      <div class="section-head">
-        <h2>Inventory &amp; Spare Part</h2>
-        <p>Lihat, tambah &amp; edit stok barang (sinkron langsung ke Sheet)</p>
-      </div>
-
-      <div class="card">
-        <div class="form-row">
-          <div class="form-group" style="flex:2;">
-            <input type="text" id="inv-search" placeholder="🔍 Cari nama barang, kode, atau lokasi...">
-          </div>
-          <div class="form-group" style="display:flex;gap:6px;">
-            <button type="button" id="btn-reload-inv" class="btn-secondary">🔄 Muat</button>
-            <button type="button" id="btn-add-inv" class="btn-primary">➕ Tambah</button>
-          </div>
+      <div class="section-header">
+        <h2 class="section-title">Inventory</h2>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btn-reload-inv" class="btn btn-ghost btn-sm">🔄 Muat</button>
+          <button type="button" id="btn-add-inv" class="btn btn-primary btn-sm hidden">➕ Tambah</button>
         </div>
       </div>
 
+      <div class="form-group">
+        <input type="text" id="inv-search" placeholder="🔍 Cari nama barang, kode, atau lokasi..." />
+      </div>
+
+      <div class="chip-row" id="inv-filter-chips">
+        <button type="button" class="chip active" data-filter="ALL">Semua</button>
+        <button type="button" class="chip" data-filter="MENIPIS">Menipis</button>
+        <button type="button" class="chip" data-filter="HABIS">Habis / Rusak</button>
+      </div>
+
       <div id="inv-form-card" class="card hidden">
-        <h3 id="inv-form-title" style="margin-bottom:10px;">Tambah Barang</h3>
+        <h3 id="inv-form-title" class="card-title">Tambah Barang</h3>
         <form id="form-inventory">
-          <input type="hidden" id="inv-row-index" value="">
-          <div class="form-row">
+          <input type="hidden" id="inv-row-index" value="" />
+          <div class="form-grid">
             <div class="form-group">
-              <label for="inv-kode">Kode Item</label>
-              <input type="text" id="inv-kode" placeholder="Auto jika kosong (INV-XXX)">
+              <label for="inv-kode">Kode</label>
+              <input type="text" id="inv-kode" placeholder="Auto (INV-XXX)" />
             </div>
             <div class="form-group">
-              <label for="inv-nama">Nama Barang *</label>
-              <input type="text" id="inv-nama" required placeholder="Contoh: Radio Icom IC-M37">
+              <label for="inv-nama">Nama Barang</label>
+              <input type="text" id="inv-nama" required placeholder="Contoh: Radio Icom IC-M37" />
             </div>
-          </div>
-          <div class="form-row">
             <div class="form-group">
               <label for="inv-kategori">Kategori</label>
-              <input type="text" id="inv-kategori" placeholder="Alat Kerja (Tidak Habis)" value="Alat Kerja (Tidak Habis)">
+              <input type="text" id="inv-kategori" value="Alat Kerja (Tidak Habis)" />
             </div>
             <div class="form-group">
-              <label for="inv-lokasi">Lokasi Simpan</label>
-              <input type="text" id="inv-lokasi" placeholder="Office - PO - Pabelokan">
+              <label for="inv-lokasi">Lokasi</label>
+              <input type="text" id="inv-lokasi" placeholder="Office - PO - Pabelokan" />
             </div>
-          </div>
-          <div class="form-row">
             <div class="form-group">
-              <label for="inv-stok">Stok Terkini</label>
-              <input type="number" id="inv-stok" min="0" value="1">
+              <label for="inv-stok">Stok</label>
+              <input type="number" id="inv-stok" min="0" value="1" />
             </div>
             <div class="form-group">
               <label for="inv-satuan">Satuan</label>
-              <input type="text" id="inv-satuan" value="Unit" placeholder="Unit / Pcs / Set">
+              <input type="text" id="inv-satuan" value="Unit" />
             </div>
             <div class="form-group">
-              <label for="inv-min">Batas Min</label>
-              <input type="number" id="inv-min" min="0" value="1">
+              <label for="inv-min">Min Stok</label>
+              <input type="number" id="inv-min" min="0" value="1" />
             </div>
-          </div>
-          <div class="form-row">
             <div class="form-group">
-              <label for="inv-status">Status Stok / Kondisi</label>
+              <label for="inv-status">Status</label>
               <select id="inv-status">
                 <option value="TERSEDIA">TERSEDIA</option>
                 <option value="MENIPIS">MENIPIS</option>
@@ -359,109 +370,79 @@
                 <option value="RUSAK">RUSAK</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="inv-tgl-pic">Tgl Update &amp; PIC</label>
-              <input type="text" id="inv-tgl-pic" placeholder="2026-12-10 - Operator">
-            </div>
+          </div>
+          <div class="form-group">
+            <label for="inv-tgl-pic">Tgl Update &amp; PIC</label>
+            <input type="text" id="inv-tgl-pic" placeholder="2026-12-10 - Operator" />
           </div>
           <div class="form-group">
             <label for="inv-remarks">Remarks</label>
-            <input type="text" id="inv-remarks" placeholder="Catatan tambahan (opsional)">
+            <input type="text" id="inv-remarks" placeholder="Catatan tambahan (opsional)" />
           </div>
-          <div class="form-row" style="margin-top:10px;">
-            <button type="button" id="btn-cancel-inv" class="btn-secondary">Batal</button>
-            <button type="submit" id="btn-save-inv" class="btn-primary">💾 Simpan ke Sheet</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btn-cancel-inv" class="btn btn-ghost" style="flex:1;">Batal</button>
+            <button type="submit" id="btn-save-inv" class="btn btn-primary" style="flex:2;">💾 Simpan ke Sheet</button>
           </div>
         </form>
       </div>
 
-      <div class="card list-card">
-        <div id="inventory-list" class="item-list empty-state">
-          Tekan "Muat" untuk mengambil data Inventory dari Google Sheets.
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 6: MONITOR (TAHAP PENGEMBANGAN) -->
-    <section id="tab-monitor" class="tab-panel">
-      <div class="section-head">
-        <h2>Monitor Dashboard</h2>
-        <p>🚧 Tahap Pengembangan — Ringkasan operasional &amp; maintenance lokal</p>
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <span class="kpi-label">Kapal Konek</span>
-          <strong id="kpi-konek" class="kpi-val">0</strong>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Total kWh</span>
-          <strong id="kpi-kwh" class="kpi-val">0</strong>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Temuan Open</span>
-          <strong id="kpi-maint" class="kpi-val">0</strong>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Antrean Sync</span>
-          <strong id="kpi-queue" class="kpi-val">0</strong>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Ekspor Data Cadangan</h3>
-        <p class="muted">Unduh data lokal sebagai JSON jika perlu backup manual.</p>
-        <button id="btn-export" class="btn-secondary">Unduh Backup JSON</button>
-      </div>
+      <div id="inventory-list" class="item-list"></div>
     </section>
   </main>
 
-  <!-- Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-item active" data-target="tab-daily">
-      <span class="nav-icon">📝</span>
-      <span class="nav-label">Daily</span>
+  <!-- Fixed Bottom Navigation (5 Tabs) -->
+  <nav class="bottom-nav" aria-label="Navigasi Utama">
+    <button class="nav-btn active" data-target="tab-dashboard">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
     </button>
-    <button class="nav-item" data-target="tab-maintenance">
-      <span class="nav-icon">🛠️</span>
-      <span class="nav-label">Maint</span>
+    <button class="nav-btn" data-target="tab-daily">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Daily</span>
     </button>
-    <button class="nav-item" data-target="tab-jadwal">
-      <span class="nav-icon">📅</span>
-      <span class="nav-label">Jadwal</span>
+    <button class="nav-btn" data-target="tab-maintenance">
+      <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Maint</span>
     </button>
-    <button class="nav-item" data-target="tab-inventory">
-      <span class="nav-icon">📦</span>
-      <span class="nav-label">Inventory</span>
+    <button class="nav-btn" data-target="tab-jadwal">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Jadwal</span>
     </button>
-    <button class="nav-item" data-target="tab-logbook">
-      <span class="nav-icon">📖</span>
-      <span class="nav-label">Logbook</span>
-    </button>
-    <button class="nav-item" data-target="tab-monitor">
-      <span class="nav-icon">📊</span>
-      <span class="nav-label">Monitor</span>
+    <button class="nav-btn" data-target="tab-inventory">
+      <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      <span>Invent</span>
     </button>
   </nav>
 
-  <!-- Modal Pengaturan -->
-  <div id="modal-settings" class="modal hidden">
-    <div class="modal-content card">
-      <div class="card-header-inline">
-        <h3>Pengaturan Sinkronisasi</h3>
-        <button id="btn-close-settings" class="icon-btn">✕</button>
-      </div>
-      <div class="form-group">
-        <label for="gas-url">URL Google Apps Script Web App</label>
-        <input type="url" id="gas-url" placeholder="https://script.google.com/macros/s/.../exec" />
-        <small class="muted">Kosongkan untuk mode Offline/Lokal saja.</small>
-      </div>
-      <div class="form-group">
-        <label for="default-operator">Nama Operator Default</label>
-        <input type="text" id="default-operator" placeholder="Contoh: Rifky" />
-      </div>
-      <button id="btn-save-settings" class="btn-primary">Simpan Pengaturan</button>
+  <!-- PIN Login & Settings Modal -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="card-title" style="margin-bottom:12px;">
+        <span>🔐 Akses Operator / Admin</span>
+        <button type="button" id="btn-close-auth" class="icon-btn" style="width:32px;height:32px;">&times;</button>
+      </h3>
+      <form id="form-auth">
+        <div class="form-group">
+          <label for="auth-operator-name">Nama Operator</label>
+          <input type="text" id="auth-operator-name" required placeholder="Contoh: Rifky" />
+        </div>
+        <div class="form-group">
+          <label for="auth-pin">PIN Akses</label>
+          <input type="password" id="auth-pin" inputmode="numeric" required placeholder="Masukkan PIN" />
+        </div>
+        <div id="admin-url-section" class="form-group hidden">
+          <label for="admin-script-url">URL Apps Script (Admin Only)</label>
+          <input type="url" id="admin-script-url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" id="btn-logout" class="btn btn-ghost hidden" style="flex:1;">Keluar</button>
+          <button type="submit" class="btn btn-primary" style="flex:2;">Masuk &amp; Verifikasi</button>
+        </div>
+      </form>
     </div>
   </div>
 
+  <div id="toast-container"></div>
   <script src="app.js"></script>
 </body>
 </html>
