@@ -542,13 +542,32 @@ window.addEventListener('offline', updateConnectionUI);
 // --- JADWAL OPS ---
 let jadwalMonthsCache = [];
 
+let jadwalEditMode = false;
+let jadwalSelectedDay = new Date().getDate();
+
 function initJadwalOps() {
   const select = document.getElementById('jadwal-month-select');
   const reloadBtn = document.getElementById('btn-reload-jadwal');
+  const toggleEditBtn = document.getElementById('btn-toggle-jadwal-edit');
   if (!select || !reloadBtn) return;
 
   reloadBtn.addEventListener('click', loadJadwalOps);
   select.addEventListener('change', renderJadwalMonth);
+
+  if (toggleEditBtn) {
+    toggleEditBtn.addEventListener('click', () => {
+      jadwalEditMode = !jadwalEditMode;
+      toggleEditBtn.textContent = jadwalEditMode ? '🔓 Mode Edit' : '🔒 Terkunci';
+      toggleEditBtn.className = jadwalEditMode ? 'btn-primary' : 'btn-secondary';
+      const hint = document.getElementById('jadwal-edit-hint');
+      if (hint) {
+        hint.innerHTML = jadwalEditMode
+          ? '<strong>Mode Edit AKTIF:</strong> Tap kotak tanggal untuk ubah status: <strong>1</strong> (ON), <strong>C</strong> (Cuti), <strong>E</strong> (Dinas), <strong>.</strong> (OFF).'
+          : 'Mode Baca aktif (aman dari kepencet). Tekan <strong>🔒 Terkunci</strong> untuk mengaktifkan mode edit.';
+      }
+      renderJadwalMonth();
+    });
+  }
 
   // Muat otomatis saat tab Jadwal dibuka pertama kali
   const jadwalNav = document.querySelector('.nav-item[data-target="tab-jadwal"]');
@@ -611,6 +630,61 @@ async function loadJadwalOps() {
   }
 }
 
+function renderJadwalSummary(month) {
+  const summaryEl = document.getElementById('jadwal-today-summary');
+  if (!summaryEl || !month || !month.operators || month.operators.length === 0) return;
+
+  const maxDays = month.operators[0].days.length || 31;
+  if (jadwalSelectedDay > maxDays) jadwalSelectedDay = 1;
+  const dIdx = jadwalSelectedDay - 1;
+
+  const onList = [];
+  const ceList = [];
+  const offList = [];
+
+  month.operators.forEach(op => {
+    const val = (op.days[dIdx] || '.').trim();
+    if (val === '1') onList.push(op.name);
+    else if (val === 'C' || val === 'E') ceList.push(`${op.name} (${val})`);
+    else offList.push(op.name);
+  });
+
+  const dayOptions = Array.from({ length: maxDays }, (_, i) => {
+    const d = i + 1;
+    return `<option value="${d}" ${d === jadwalSelectedDay ? 'selected' : ''}>Tanggal ${d}</option>`;
+  }).join('');
+
+  summaryEl.style.display = 'block';
+  summaryEl.innerHTML = `
+    <div class="jadwal-summary-head">
+      <strong>📋 Ringkasan Piket</strong>
+      <select id="jadwal-summary-day-select" class="jadwal-day-picker">${dayOptions}</select>
+    </div>
+    <div class="jadwal-summary-grid">
+      <div class="sum-box sum-on">
+        <div class="sum-title">🟢 ON (${onList.length})</div>
+        <div class="sum-names">${onList.length ? onList.map(escapeHtml).join(', ') : '<span class="muted">Tidak ada</span>'}</div>
+      </div>
+      <div class="sum-box sum-ce">
+        <div class="sum-title">🟡 Cuti/Dinas (${ceList.length})</div>
+        <div class="sum-names">${ceList.length ? ceList.map(escapeHtml).join(', ') : '<span class="muted">Tidak ada</span>'}</div>
+      </div>
+      <div class="sum-box sum-off">
+        <div class="sum-title">⚫ OFF (${offList.length})</div>
+        <div class="sum-names">${offList.length ? offList.map(escapeHtml).join(', ') : '<span class="muted">Tidak ada</span>'}</div>
+      </div>
+    </div>
+  `;
+
+  const dayPicker = document.getElementById('jadwal-summary-day-select');
+  if (dayPicker) {
+    dayPicker.addEventListener('change', () => {
+      jadwalSelectedDay = Number(dayPicker.value);
+      renderJadwalMonth();
+    });
+  }
+}
+
 function renderJadwalMonth() {
   const container = document.getElementById('jadwal-container');
   const select = document.getElementById('jadwal-month-select');
@@ -618,8 +692,12 @@ function renderJadwalMonth() {
   const month = jadwalMonthsCache[idx];
   if (!month) {
     container.innerHTML = 'Data bulan tidak ditemukan.';
+    const summaryEl = document.getElementById('jadwal-today-summary');
+    if (summaryEl) summaryEl.style.display = 'none';
     return;
   }
+
+  renderJadwalSummary(month);
 
   const cycle = ['1', 'C', 'E', '.'];
   container.classList.remove('empty-state');
@@ -627,7 +705,9 @@ function renderJadwalMonth() {
     const cells = op.days.map((val, dIdx) => {
       const dayNum = dIdx + 1;
       const cls = val === '1' ? 'st-on' : val === 'C' ? 'st-cuti' : val === 'E' ? 'st-dinas' : 'st-off';
-      return `<button type="button" class="jadwal-day-btn ${cls}" data-row="${op.rowIndex}" data-day="${dayNum}" data-val="${escapeHtml(val)}" title="Tgl ${dayNum}">${dayNum}<br><strong>${escapeHtml(val)}</strong></button>`;
+      const activeDayCls = dayNum === jadwalSelectedDay ? 'is-selected-day' : '';
+      const lockCls = jadwalEditMode ? '' : 'is-locked';
+      return `<button type="button" class="jadwal-day-btn ${cls} ${activeDayCls} ${lockCls}" data-row="${op.rowIndex}" data-day="${dayNum}" data-val="${escapeHtml(val)}" title="Tgl ${dayNum}">${dayNum}<br><strong>${escapeHtml(val)}</strong></button>`;
     }).join('');
     return `
       <div class="jadwal-op-card">
@@ -642,18 +722,26 @@ function renderJadwalMonth() {
 
   container.querySelectorAll('.jadwal-day-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const rowIndex = Number(btn.dataset.row);
       const day = Number(btn.dataset.day);
+      if (!jadwalEditMode) {
+        // Dalam Mode Baca: klik tanggal hanya memindahkan ringkasan ke tanggal tersebut
+        jadwalSelectedDay = day;
+        renderJadwalMonth();
+        return;
+      }
+
+      const rowIndex = Number(btn.dataset.row);
       const curVal = btn.dataset.val || '.';
       const nextVal = cycle[(cycle.indexOf(curVal) + 1) % cycle.length];
 
       btn.dataset.val = nextVal;
-      btn.className = 'jadwal-day-btn ' + (nextVal === '1' ? 'st-on' : nextVal === 'C' ? 'st-cuti' : nextVal === 'E' ? 'st-dinas' : 'st-off');
+      btn.className = 'jadwal-day-btn ' + (nextVal === '1' ? 'st-on' : nextVal === 'C' ? 'st-cuti' : nextVal === 'E' ? 'st-dinas' : 'st-off') + (day === jadwalSelectedDay ? ' is-selected-day' : '');
       btn.innerHTML = `${day}<br><strong>${nextVal}</strong>`;
 
       // Update cache lokal
       const opObj = month.operators.find(o => o.rowIndex === rowIndex);
       if (opObj) opObj.days[day - 1] = nextVal;
+      renderJadwalSummary(month);
 
       await enqueueAndSync({
         type: 'UPDATE_JADWAL',
@@ -797,6 +885,40 @@ async function loadInventory() {
   }
 }
 
+function isConsumableItem(item) {
+  const kat = (item.kategori || '').toLowerCase();
+  return /bahan|habis|consumable|atk|logistik/.test(kat);
+}
+
+function renderInventoryCard(item) {
+  const st = (item.status || 'TERSEDIA').toUpperCase();
+  const stCls = st === 'HABIS' || st === 'RUSAK'
+    ? 'inv-badge-danger'
+    : st === 'MENIPIS'
+      ? 'inv-badge-warn'
+      : 'inv-badge-ok';
+
+  return `
+    <div class="inv-card">
+      <div class="inv-card-main">
+        <div class="inv-card-title">
+          <span class="inv-code">${escapeHtml(item.kode)}</span>
+          <strong>${escapeHtml(item.nama)}</strong>
+        </div>
+        <div class="inv-card-meta">
+          <span>Stok: <strong>${escapeHtml(item.stok)} ${escapeHtml(item.satuan)}</strong> <span class="muted">(Min ${escapeHtml(item.minStok)})</span></span>
+          <span class="badge ${stCls}">${escapeHtml(st)}</span>
+        </div>
+        <div class="inv-card-sub muted">
+          📍 ${escapeHtml(item.lokasi || '-')} • 🏷️ ${escapeHtml(item.kategori || '-')}
+        </div>
+        ${item.remarks ? `<div class="inv-card-sub muted">📝 ${escapeHtml(item.remarks)}</div>` : ''}
+      </div>
+      <button type="button" class="btn-secondary btn-edit-inv" data-row="${item.rowIndex}" style="padding:6px 10px;font-size:0.8rem;white-space:nowrap;">✏️ Edit</button>
+    </div>
+  `;
+}
+
 function renderInventory(query = '') {
   const listEl = document.getElementById('inventory-list');
   const q = query.trim().toLowerCase();
@@ -815,19 +937,30 @@ function renderInventory(query = '') {
     return;
   }
 
-  listEl.innerHTML = filtered.map(item => `
-    <div class="list-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
-      <div style="flex:1;">
-        <div style="font-weight:600;">${item.kode} • ${item.nama}</div>
-        <div class="muted" style="font-size:0.85rem;">
-          Stok: <strong>${item.stok} ${item.satuan}</strong> (Min: ${item.minStok}) • <span class="badge">${item.status || 'TERSEDIA'}</span>
-        </div>
-        <div class="muted" style="font-size:0.8rem;">📍 ${item.lokasi || '-'} | ${item.kategori || '-'}</div>
-        ${item.remarks ? `<div class="muted" style="font-size:0.8rem;">📝 ${item.remarks}</div>` : ''}
+  const tools = filtered.filter(item => !isConsumableItem(item));
+  const consumables = filtered.filter(item => isConsumableItem(item));
+
+  let html = '';
+  if (tools.length > 0) {
+    html += `
+      <div class="inv-section-header">
+        <span>🛠️ ALAT &amp; ASET</span>
+        <span class="badge">${tools.length} item</span>
       </div>
-      <button type="button" class="btn-secondary btn-edit-inv" data-row="${item.rowIndex}" style="padding:6px 10px;font-size:0.82rem;">✏️ Edit</button>
-    </div>
-  `).join('');
+      <div class="inv-section-list">${tools.map(renderInventoryCard).join('')}</div>
+    `;
+  }
+  if (consumables.length > 0) {
+    html += `
+      <div class="inv-section-header" style="margin-top:${tools.length > 0 ? '16px' : '0'};">
+        <span>📦 BAHAN HABIS PAKAI</span>
+        <span class="badge">${consumables.length} item</span>
+      </div>
+      <div class="inv-section-list">${consumables.map(renderInventoryCard).join('')}</div>
+    `;
+  }
+
+  listEl.innerHTML = html;
 
   listEl.querySelectorAll('.btn-edit-inv').forEach(btn => {
     btn.addEventListener('click', () => {

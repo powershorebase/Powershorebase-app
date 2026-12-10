@@ -279,11 +279,13 @@
               <option value="">Memuat daftar bulan...</option>
             </select>
           </div>
-          <div class="form-group" style="display:flex;align-items:flex-end;">
+          <div class="form-group" style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
             <button type="button" id="btn-reload-jadwal" class="btn-secondary">🔄 Muat Ulang</button>
+            <button type="button" id="btn-toggle-jadwal-edit" class="btn-secondary">🔒 Terkunci</button>
           </div>
         </div>
-        <p class="muted" style="margin-bottom:10px;">Tap kotak tanggal untuk ubah status: <strong>1</strong> (On-Duty), <strong>C</strong> (Cuti), <strong>E</strong> (Dinas Luar), <strong>.</strong> (Off-Duty)</p>
+        <div id="jadwal-today-summary" class="jadwal-summary-box" style="display:none;"></div>
+        <p id="jadwal-edit-hint" class="muted" style="margin-bottom:10px;font-size:0.82rem;">Mode Baca aktif (aman dari kepencet). Tekan <strong>🔒 Terkunci</strong> untuk mengaktifkan mode edit.</p>
         <div id="jadwal-container" class="jadwal-container empty-state">
           Tekan "Muat Ulang" untuk mengambil data dari Google Sheets.
         </div>
