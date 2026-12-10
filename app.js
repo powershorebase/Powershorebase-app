@@ -325,6 +325,96 @@ function renderMaintList() {
   }).join('');
 }
 
+let maintTicketsCache = [];
+
+async function loadMaintenanceTickets() {
+  const container = document.getElementById('maint-list');
+  const badge = document.getElementById('maint-count-badge');
+  if (!container) return;
+  container.classList.remove('empty-state');
+  container.innerHTML = '<div style="padding:12px;color:#64748b;">⏳ Memuat tiket maintenance dari Google Sheets...</div>';
+
+  try {
+    const res = await fetch(`${getGasUrl()}?action=maintenance`);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Gagal memuat tiket maintenance');
+    maintTicketsCache = json.tickets || [];
+    renderMaintTicketsFromSheet();
+  } catch (err) {
+    if (maintFindings.length > 0) {
+      renderMaintList();
+    } else {
+      badge.textContent = '0';
+      container.innerHTML = `<div style="padding:12px;color:#b91c1c;">❌ Gagal memuat tiket: ${err.message}</div>`;
+    }
+  }
+}
+
+function renderMaintTicketsFromSheet() {
+  const container = document.getElementById('maint-list');
+  const badge = document.getElementById('maint-count-badge');
+  if (!container) return;
+
+  const openCount = maintTicketsCache.filter(t => t.status !== 'CLOSED').length;
+  badge.textContent = `${openCount} Open`;
+
+  if (maintTicketsCache.length === 0) {
+    container.innerHTML = 'Belum ada tiket maintenance di Google Sheets.';
+    container.classList.add('empty-state');
+    return;
+  }
+
+  container.classList.remove('empty-state');
+  container.innerHTML = maintTicketsCache.slice(0, 30).map(t => {
+    const isClosed = t.status === 'CLOSED';
+    const tagClass = isClosed ? 'tag-low' : (t.status === 'ON PROGRESS' ? 'tag-medium' : 'tag-high');
+    const closeBtn = isClosed
+      ? ''
+      : `<button type="button" class="btn-sync-mini" style="background:#16a34a;color:#fff;border-color:#16a34a;" onclick="window.closeMaintTicket(${t.rowIndex}, '${(t.id || '').replace(/'/g, '')}')">✅ Close Tiket</button>`;
+    return `
+      <div class="list-item">
+        <div class="list-item-top">
+          <span><strong>${t.id || '-'}</strong> • ${t.unit} (${t.location})</span>
+          <span class="tag ${tagClass}">${t.status}</span>
+        </div>
+        <div class="list-item-sub">${t.date} • ${t.jenisLaporan || '-'} • PIC: ${t.pic || '-'}</div>
+        <div class="list-item-sub" style="margin-top:4px; color:#334155;">${t.description}</div>
+        ${t.tindakan && t.tindakan !== '-' ? `<div class="list-item-sub" style="margin-top:2px; color:#0f766e;">Tindakan: ${t.tindakan}</div>` : ''}
+        <div style="margin-top:8px; display:flex; justify-content:flex-end;">${closeBtn}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+window.closeMaintTicket = async function (rowIndex, ticketId) {
+  const tindakan = prompt(`Tindakan perbaikan untuk menutup tiket ${ticketId || ''}:`, 'Sudah diperbaiki & normal');
+  if (tindakan === null) return;
+  try {
+    await sendToGoogleSheet({
+      type: 'UPDATE_MAINTENANCE',
+      rowIndex,
+      status: 'CLOSED',
+      tindakan: tindakan.trim() || 'Sudah diperbaiki & normal'
+    });
+    showToast(`✅ Tiket ${ticketId || ''} berhasil di-CLOSE!`);
+    setTimeout(loadMaintenanceTickets, 800);
+  } catch (err) {
+    showToast(`❌ Gagal close tiket: ${err.message}`);
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btnRefreshMaint = document.getElementById('btn-refresh-maint');
+  if (btnRefreshMaint) btnRefreshMaint.addEventListener('click', loadMaintenanceTickets);
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.target === 'tab-maintenance') {
+        loadMaintenanceTickets();
+      }
+    });
+  });
+});
+
 function renderLogbook() {
   const container = document.getElementById('logbook-list');
   const konekOnly = dailyReports.filter(r => r.status === 'KONEK');

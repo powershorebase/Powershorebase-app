@@ -240,11 +240,14 @@
 
       <div class="card list-card">
         <div class="card-header-inline">
-          <h3>Daftar Temuan</h3>
-          <span id="maint-count-badge" class="badge">0</span>
+          <h3>Tiket Maintenance (Sheet)</h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" id="btn-refresh-maint" class="btn-sync-mini">🔄 Refresh</button>
+            <span id="maint-count-badge" class="badge">0</span>
+          </div>
         </div>
         <div id="maint-list" class="item-list empty-state">
-          Belum ada temuan maintenance tercatat.
+          Memuat tiket maintenance dari Google Sheets...
         </div>
       </div>
     </section>

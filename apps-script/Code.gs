@@ -91,6 +91,39 @@ function doGet(e) {
       }
       return ContentService.createTextOutput(JSON.stringify({ ok: true, items: items }))
         .setMimeType(ContentService.MimeType.JSON);
+    } else if (action === 'maintenance') {
+      const sheet = ss.getSheetByName('Maintenance');
+      if (!sheet) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Tab Maintenance tidak ditemukan' }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+      const lastRow = sheet.getLastRow();
+      const tickets = [];
+      if (lastRow >= 2) {
+        const values = sheet.getRange(2, 1, lastRow - 1, 12).getDisplayValues();
+        for (let i = 0; i < values.length; i++) {
+          const r = values[i];
+          const id = String(r[1] || '').trim();
+          const unit = String(r[4] || '').trim();
+          const detail = String(r[6] || '').trim();
+          if (!id && !unit && !detail) continue;
+          tickets.push({
+            rowIndex: i + 2,
+            id: id,
+            date: String(r[2] || '').trim(),
+            location: String(r[3] || '').trim(),
+            unit: unit,
+            jenisLaporan: String(r[5] || '').trim(),
+            description: detail,
+            tindakan: String(r[7] || '').trim(),
+            status: String(r[8] || '').trim().toUpperCase() || 'OPEN',
+            pic: String(r[10] || '').trim(),
+            remarks: String(r[11] || '').trim()
+          });
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, tickets: tickets.reverse() }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
 
     return ContentService.createTextOutput(JSON.stringify({ ok: true, status: 'Powershorebase API Ready' }))
@@ -208,6 +241,20 @@ function doPost(e) {
         String(data.tglUpdate || '').trim(),
         String(data.remarks || '').trim()
       ]]);
+    } else if (data.type === 'UPDATE_MAINTENANCE') {
+      const sheet = ss.getSheetByName('Maintenance');
+      if (!sheet) throw new Error('Tab Maintenance tidak ditemukan');
+      const rowIndex = Number(data.rowIndex);
+      if (!rowIndex || rowIndex < 2) throw new Error('rowIndex Maintenance tidak valid');
+      if (data.status) {
+        sheet.getRange(rowIndex, 9).setValue(String(data.status).trim().toUpperCase());
+      }
+      if (data.tindakan !== undefined && String(data.tindakan).trim() !== '') {
+        sheet.getRange(rowIndex, 8).setValue(String(data.tindakan).trim());
+      }
+      if (data.remarks !== undefined && String(data.remarks).trim() !== '') {
+        sheet.getRange(rowIndex, 12).setValue(String(data.remarks).trim());
+      }
     }
 
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
