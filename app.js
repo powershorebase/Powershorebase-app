@@ -16,6 +16,21 @@ let syncQueue = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUEUE) || '[]');
 let settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || JSON.stringify({ gasUrl: DEFAULT_GAS_URL, defaultOperator: '' }));
 if (!settings.gasUrl) settings.gasUrl = DEFAULT_GAS_URL;
 
+function getScriptUrl() {
+  return (settings && settings.gasUrl) ? settings.gasUrl : DEFAULT_GAS_URL;
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Init
 document.addEventListener('DOMContentLoaded', () => {
   initDates();
@@ -538,23 +553,18 @@ function initJadwalOps() {
 async function loadJadwalOps() {
   const container = document.getElementById('jadwal-container');
   const select = document.getElementById('jadwal-month-select');
-  if (!settings.gasUrl) {
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) {
     container.innerHTML = 'URL Apps Script belum diatur.';
     return;
   }
-  container.innerHTML = 'Memuat Jadwal OPS dari Google Sheets...';
-  try {
-    const res = await fetch(settings.gasUrl + '?action=jadwal');
-    const json = await res.json();
-    if (!json.ok || !Array.isArray(json.months)) {
-      throw new Error(json.error || 'Gagal memuat jadwal');
-    }
-    jadwalMonthsCache = json.months;
+
+  const applyMonths = (months) => {
+    jadwalMonthsCache = months;
     select.innerHTML = jadwalMonthsCache
       .map((m, idx) => `<option value="${idx}">${escapeHtml(m.title)}</option>`)
       .join('');
 
-    // Pilih bulan berjalan jika cocok (mis. DESEMBER 2026)
     const now = new Date();
     const bulanIndo = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'][now.getMonth()];
     const tahun = String(now.getFullYear());
@@ -562,8 +572,33 @@ async function loadJadwalOps() {
     if (matchIdx >= 0) select.value = String(matchIdx);
 
     renderJadwalMonth();
+  };
+
+  let hasCached = false;
+  try {
+    const cached = JSON.parse(localStorage.getItem('psb_cache_jadwal') || 'null');
+    if (Array.isArray(cached) && cached.length > 0) {
+      applyMonths(cached);
+      hasCached = true;
+    }
+  } catch (_) {}
+
+  if (!hasCached) {
+    container.innerHTML = 'Memuat Jadwal OPS dari Google Sheets...';
+  }
+
+  try {
+    const json = await fetchJsonWithTimeout(scriptUrl + '?action=jadwal', 15000);
+    if (!json.ok || !Array.isArray(json.months)) {
+      throw new Error(json.error || 'Gagal memuat jadwal');
+    }
+    localStorage.setItem('psb_cache_jadwal', JSON.stringify(json.months));
+    applyMonths(json.months);
   } catch (err) {
-    container.innerHTML = 'Gagal memuat jadwal: ' + escapeHtml(err.message);
+    if (!hasCached) {
+      const msg = err.name === 'AbortError' ? 'Koneksi timeout (15 detik)' : err.message;
+      container.innerHTML = 'Gagal memuat jadwal: ' + escapeHtml(msg);
+    }
   }
 }
 
@@ -721,18 +756,35 @@ async function loadInventory() {
     return;
   }
 
-  listEl.innerHTML = '<div class="empty-state">⏳ Mengambil data Inventory dari Google Sheets...</div>';
+  let hasCached = false;
   try {
-    const res = await fetch(`${scriptUrl}?action=inventory`);
-    const data = await res.json();
+    const cached = JSON.parse(localStorage.getItem('psb_cache_inventory') || 'null');
+    if (Array.isArray(cached) && cached.length > 0) {
+      inventoryCache = cached;
+      const q = document.getElementById('inv-search')?.value || '';
+      renderInventory(q);
+      hasCached = true;
+    }
+  } catch (_) {}
+
+  if (!hasCached) {
+    listEl.innerHTML = '<div class="empty-state">⏳ Mengambil data Inventory dari Google Sheets...</div>';
+  }
+
+  try {
+    const data = await fetchJsonWithTimeout(`${scriptUrl}?action=inventory`, 15000);
     if (!data.ok || !Array.isArray(data.items)) {
       throw new Error(data.error || 'Format data Inventory tidak valid');
     }
     inventoryCache = data.items;
+    localStorage.setItem('psb_cache_inventory', JSON.stringify(data.items));
     const q = document.getElementById('inv-search')?.value || '';
     renderInventory(q);
   } catch (err) {
-    listEl.innerHTML = `<div class="empty-state">❌ Gagal memuat Inventory: ${err.message}</div>`;
+    if (!hasCached) {
+      const msg = err.name === 'AbortError' ? 'Koneksi timeout (15 detik)' : err.message;
+      listEl.innerHTML = `<div class="empty-state">❌ Gagal memuat Inventory: ${escapeHtml(msg)}</div>`;
+    }
   }
 }
 
