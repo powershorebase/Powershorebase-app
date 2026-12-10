@@ -56,46 +56,67 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="daily-date">Tanggal</label>
+            <label for="daily-date">Connection Date</label>
             <input type="date" id="daily-date" required />
           </div>
           <div class="form-group">
-            <label for="daily-port">Port Dermaga</label>
+            <label for="daily-port">Port</label>
             <select id="daily-port" required>
-              <option value="Port 3">Port 3</option>
-              <option value="Port 4">Port 4</option>
-              <option value="Port 5">Port 5</option>
-              <option value="Port 6">Port 6</option>
+              <option value="3">Port 3</option>
+              <option value="4">Port 4</option>
+              <option value="5">Port 5</option>
+              <option value="6">Port 6</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="daily-ship">Nama Kapal</label>
-          <input type="text" id="daily-ship" placeholder="Contoh: AWB / Crew Boat / Supply Vessel" required />
+          <label for="daily-ship">Vessel Name</label>
+          <input type="text" id="daily-ship" placeholder="Contoh: Petroleum Pioneer / BESTLINK 88" required />
         </div>
 
         <div id="konek-fields">
           <div class="form-row">
             <div class="form-group">
-              <label for="daily-start">Jam Start</label>
+              <label for="daily-start">Connection Start</label>
               <input type="time" id="daily-start" />
             </div>
             <div class="form-group">
-              <label for="daily-stop">Jam Stop</label>
+              <label for="daily-stop">Connection Stop</label>
               <input type="time" id="daily-stop" />
             </div>
           </div>
 
           <div class="form-row">
             <div class="form-group">
-              <label for="daily-kwh">Total Energi (kWh)</label>
+              <label for="daily-kwh">Total Energy (kWh)</label>
               <input type="number" id="daily-kwh" step="0.01" placeholder="0.00" />
             </div>
             <div class="form-group">
-              <label for="daily-fuel">Harga BBM (Rp/L)</label>
-              <input type="number" id="daily-fuel" value="15000" />
+              <label for="daily-fuel">Fuel Price/Liter (Rp)</label>
+              <input type="number" id="daily-fuel" value="16709" />
             </div>
+          </div>
+        </div>
+
+        <div id="tidak-konek-fields" class="hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="daily-est-sandar">Estimasi Sandar</label>
+              <input type="time" id="daily-est-sandar" />
+            </div>
+            <div class="form-group">
+              <label for="daily-sel-sandar">Selesai Sandar</label>
+              <input type="time" id="daily-sel-sandar" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="daily-konfirmasi">Konfirmasi Pengiriman (Tidak Konek)</label>
+            <select id="daily-konfirmasi">
+              <option value="">-- Pilih Konfirmasi --</option>
+              <option value="Sudah Dikirim">Sudah Dikirim</option>
+              <option value="Belum Dikirim">Belum Dikirim</option>
+            </select>
           </div>
         </div>
 
@@ -105,18 +126,17 @@
             <input type="text" id="daily-operator" placeholder="Nama operator jaga" required />
           </div>
           <div class="form-group">
-            <label for="daily-shift">Shift</label>
-            <select id="daily-shift">
-              <option value="Pagi">Pagi</option>
-              <option value="Siang">Siang</option>
-              <option value="Malam">Malam</option>
+            <label for="daily-status-sandar">Status Sandar</label>
+            <select id="daily-status-sandar">
+              <option value="SANDAR">SANDAR</option>
+              <option value="TIDAK SANDAR">TIDAK SANDAR</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="daily-notes">Catatan Operasional</label>
-          <textarea id="daily-notes" rows="2" placeholder="Opsional: kendala, cuaca, atau info tambahan..."></textarea>
+          <label for="daily-notes">Remarks</label>
+          <textarea id="daily-notes" rows="2" placeholder="Catatan operasional / kendala..."></textarea>
         </div>
 
         <button type="submit" class="btn-primary">Simpan Daily Report</button>

@@ -9,17 +9,27 @@ function doPost(e) {
     if (data.type === 'DAILY_REPORT') {
       const sheet = ss.getSheetByName('Report Harian');
       sheet.appendRow([
-        data.date,
-        data.ship,
-        data.port,
-        data.status,
-        data.start,
-        data.stop,
-        data.kwh,
-        data.fuelPrice,
-        data.operator,
-        data.shift,
-        data.notes
+        new Date(),
+        data.date || '',
+        data.ship || '',
+        data.startFull || '',
+        data.stopFull || '',
+        data.port || '',
+        data.fuelPrice || '',
+        data.kwh || '',
+        data.operator || '',
+        data.notes || '',
+        '',
+        '',
+        '',
+        '',
+        data.status || '',
+        data.estimasiSandar || '',
+        data.selesaiSandar || '',
+        '',
+        data.status || '',
+        data.konfirmasiTidakKonek || '',
+        data.statusSandar || 'SANDAR'
       ]);
     } else if (data.type === 'MAINTENANCE') {
       let sheet = ss.getSheetByName('Maintenance');

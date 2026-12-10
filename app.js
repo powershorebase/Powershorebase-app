@@ -61,29 +61,43 @@ function initNavigation() {
 function initDailyForm() {
   const radios = document.querySelectorAll('input[name="statusKonek"]');
   const konekFields = document.getElementById('konek-fields');
+  const tidakKonekFields = document.getElementById('tidak-konek-fields');
 
   radios.forEach(r => {
     r.addEventListener('change', () => {
-      konekFields.classList.toggle('hidden', r.value === 'TIDAK KONEK' && r.checked);
+      const isTidakKonek = r.value === 'TIDAK KONEK' && r.checked;
+      konekFields.classList.toggle('hidden', isTidakKonek);
+      tidakKonekFields.classList.toggle('hidden', !isTidakKonek);
     });
   });
 
   document.getElementById('form-daily').addEventListener('submit', async (e) => {
     e.preventDefault();
     const status = document.querySelector('input[name="statusKonek"]:checked').value;
+    const dateVal = document.getElementById('daily-date').value;
+    const startVal = document.getElementById('daily-start').value;
+    const stopVal = document.getElementById('daily-stop').value;
+    const estSandarVal = document.getElementById('daily-est-sandar').value;
+    const selSandarVal = document.getElementById('daily-sel-sandar').value;
+
     const record = {
       id: 'DR-' + Date.now(),
       type: 'DAILY_REPORT',
-      date: document.getElementById('daily-date').value,
+      date: dateVal,
       port: document.getElementById('daily-port').value,
       ship: document.getElementById('daily-ship').value.trim(),
       status,
-      start: status === 'KONEK' ? document.getElementById('daily-start').value : '',
-      stop: status === 'KONEK' ? document.getElementById('daily-stop').value : '',
+      start: status === 'KONEK' ? startVal : '',
+      stop: status === 'KONEK' ? stopVal : '',
+      startFull: status === 'KONEK' && startVal ? `${dateVal} ${startVal}:00` : '',
+      stopFull: status === 'KONEK' && stopVal ? `${dateVal} ${stopVal}:00` : '',
       kwh: status === 'KONEK' ? parseFloat(document.getElementById('daily-kwh').value || 0) : 0,
       fuelPrice: status === 'KONEK' ? parseFloat(document.getElementById('daily-fuel').value || 0) : 0,
+      estimasiSandar: status === 'TIDAK KONEK' && estSandarVal ? `${dateVal} ${estSandarVal}:00` : '',
+      selesaiSandar: status === 'TIDAK KONEK' && selSandarVal ? `${dateVal} ${selSandarVal}:00` : '',
+      konfirmasiTidakKonek: status === 'TIDAK KONEK' ? document.getElementById('daily-konfirmasi').value : '',
+      statusSandar: document.getElementById('daily-status-sandar').value,
       operator: document.getElementById('daily-operator').value.trim(),
-      shift: document.getElementById('daily-shift').value,
       notes: document.getElementById('daily-notes').value.trim(),
       createdAt: new Date().toISOString()
     };
@@ -95,6 +109,7 @@ function initDailyForm() {
     e.target.reset();
     initDates();
     konekFields.classList.remove('hidden');
+    tidakKonekFields.classList.add('hidden');
     renderAll();
     alert('Daily Report tersimpan!');
   });
