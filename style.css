@@ -441,3 +441,52 @@ textarea:focus {
 .hidden {
   display: none !important;
 }
+
+/* Photo Preview */
+.photo-preview {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.photo-preview img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #334155;
+}
+
+/* Jadwal OPS */
+.jadwal-op-card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+.jadwal-op-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.jadwal-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.jadwal-day-btn {
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 4px 2px;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  cursor: pointer;
+  color: #f8fafc;
+  background: #1e293b;
+}
+.jadwal-day-btn.st-on { background: #14532d; border-color: #22c55e; }
+.jadwal-day-btn.st-cuti { background: #78350f; border-color: #f59e0b; }
+.jadwal-day-btn.st-dinas { background: #1e3a8a; border-color: #3b82f6; }
+.jadwal-day-btn.st-off { background: #1e293b; color: #94a3b8; }

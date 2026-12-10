@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initDailyForm();
   initMaintForm();
+  initJadwalOps();
   initSettingsModal();
   initExport();
   renderAll();
@@ -115,30 +116,117 @@ function initDailyForm() {
   });
 }
 
+let pendingMaintPhoto = null;
+
+function compressImageToBase64(file, maxDim = 1280, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file foto'));
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Format gambar tidak valid'));
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve({
+          base64: dataUrl.split(',')[1],
+          dataUrl,
+          mime: 'image/jpeg',
+          name: (file.name ? file.name.replace(/\.[^.]+$/, '') : 'foto') + '.jpg'
+        });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function initMaintForm() {
+  const photoInput = document.getElementById('maint-photo');
+  const previewBox = document.getElementById('maint-photo-preview');
+  const previewImg = document.getElementById('maint-photo-img');
+  const clearBtn = document.getElementById('btn-clear-photo');
+
+  if (photoInput) {
+    photoInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        pendingMaintPhoto = null;
+        previewBox.classList.add('hidden');
+        return;
+      }
+      try {
+        pendingMaintPhoto = await compressImageToBase64(file);
+        previewImg.src = pendingMaintPhoto.dataUrl;
+        previewBox.classList.remove('hidden');
+      } catch (err) {
+        alert(err.message);
+        pendingMaintPhoto = null;
+        previewBox.classList.add('hidden');
+      }
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      pendingMaintPhoto = null;
+      if (photoInput) photoInput.value = '';
+      previewBox.classList.add('hidden');
+    });
+  }
+
   document.getElementById('form-maintenance').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const record = {
-      id: 'MT-' + Date.now(),
+    const ticketId = 'MTC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(Date.now()).slice(-4);
+    const baseRecord = {
+      id: ticketId,
       type: 'MAINTENANCE',
       date: document.getElementById('maint-date').value,
       location: document.getElementById('maint-location').value,
       unit: document.getElementById('maint-unit').value.trim(),
-      priority: document.getElementById('maint-priority').value,
+      jenisLaporan: document.getElementById('maint-jenis').value,
       status: document.getElementById('maint-status').value,
       description: document.getElementById('maint-desc').value.trim(),
+      tindakan: document.getElementById('maint-action').value.trim() || '-',
       pic: document.getElementById('maint-pic').value.trim(),
+      remarks: document.getElementById('maint-remarks').value.trim(),
+      photoName: pendingMaintPhoto ? pendingMaintPhoto.name : '-',
       createdAt: new Date().toISOString()
     };
 
-    maintFindings.unshift(record);
+    const syncRecord = pendingMaintPhoto
+      ? {
+          ...baseRecord,
+          photoBase64: pendingMaintPhoto.base64,
+          photoMime: pendingMaintPhoto.mime
+        }
+      : baseRecord;
+
+    maintFindings.unshift(baseRecord);
     localStorage.setItem(STORAGE_KEYS.MAINT, JSON.stringify(maintFindings));
 
-    await enqueueAndSync(record);
+    await enqueueAndSync(syncRecord);
     e.target.reset();
+    pendingMaintPhoto = null;
+    if (previewBox) previewBox.classList.add('hidden');
     initDates();
     renderAll();
-    alert('Temuan Maintenance tersimpan!');
+    alert('Temuan Maintenance tersimpan & disinkronkan!');
   });
 }
 
@@ -330,3 +418,109 @@ window.addEventListener('online', () => {
   trySyncQueue();
 });
 window.addEventListener('offline', updateConnectionUI);
+
+// --- JADWAL OPS ---
+let jadwalMonthsCache = [];
+
+function initJadwalOps() {
+  const select = document.getElementById('jadwal-month-select');
+  const reloadBtn = document.getElementById('btn-reload-jadwal');
+  if (!select || !reloadBtn) return;
+
+  reloadBtn.addEventListener('click', loadJadwalOps);
+  select.addEventListener('change', renderJadwalMonth);
+
+  // Muat otomatis saat tab Jadwal dibuka pertama kali
+  const jadwalNav = document.querySelector('.nav-item[data-target="tab-jadwal"]');
+  if (jadwalNav) {
+    jadwalNav.addEventListener('click', () => {
+      if (jadwalMonthsCache.length === 0) loadJadwalOps();
+    });
+  }
+}
+
+async function loadJadwalOps() {
+  const container = document.getElementById('jadwal-container');
+  const select = document.getElementById('jadwal-month-select');
+  if (!settings.gasUrl) {
+    container.innerHTML = 'URL Apps Script belum diatur.';
+    return;
+  }
+  container.innerHTML = 'Memuat Jadwal OPS dari Google Sheets...';
+  try {
+    const res = await fetch(settings.gasUrl + '?action=jadwal');
+    const json = await res.json();
+    if (!json.ok || !Array.isArray(json.months)) {
+      throw new Error(json.error || 'Gagal memuat jadwal');
+    }
+    jadwalMonthsCache = json.months;
+    select.innerHTML = jadwalMonthsCache
+      .map((m, idx) => `<option value="${idx}">${escapeHtml(m.title)}</option>`)
+      .join('');
+
+    // Pilih bulan berjalan jika cocok (mis. DESEMBER 2026)
+    const now = new Date();
+    const bulanIndo = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'][now.getMonth()];
+    const tahun = String(now.getFullYear());
+    const matchIdx = jadwalMonthsCache.findIndex(m => m.title.toUpperCase().includes(bulanIndo) && m.title.includes(tahun));
+    if (matchIdx >= 0) select.value = String(matchIdx);
+
+    renderJadwalMonth();
+  } catch (err) {
+    container.innerHTML = 'Gagal memuat jadwal: ' + escapeHtml(err.message);
+  }
+}
+
+function renderJadwalMonth() {
+  const container = document.getElementById('jadwal-container');
+  const select = document.getElementById('jadwal-month-select');
+  const idx = Number(select.value);
+  const month = jadwalMonthsCache[idx];
+  if (!month) {
+    container.innerHTML = 'Data bulan tidak ditemukan.';
+    return;
+  }
+
+  const cycle = ['1', 'C', 'E', '.'];
+  container.classList.remove('empty-state');
+  container.innerHTML = month.operators.map(op => {
+    const cells = op.days.map((val, dIdx) => {
+      const dayNum = dIdx + 1;
+      const cls = val === '1' ? 'st-on' : val === 'C' ? 'st-cuti' : val === 'E' ? 'st-dinas' : 'st-off';
+      return `<button type="button" class="jadwal-day-btn ${cls}" data-row="${op.rowIndex}" data-day="${dayNum}" data-val="${escapeHtml(val)}" title="Tgl ${dayNum}">${dayNum}<br><strong>${escapeHtml(val)}</strong></button>`;
+    }).join('');
+    return `
+      <div class="jadwal-op-card">
+        <div class="jadwal-op-head">
+          <strong>${escapeHtml(op.name)}</strong>
+          <span class="badge">ON: ${escapeHtml(op.totalOn)} | C/E: ${escapeHtml(op.cutiDinas)}</span>
+        </div>
+        <div class="jadwal-days-grid">${cells}</div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.jadwal-day-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const rowIndex = Number(btn.dataset.row);
+      const day = Number(btn.dataset.day);
+      const curVal = btn.dataset.val || '.';
+      const nextVal = cycle[(cycle.indexOf(curVal) + 1) % cycle.length];
+
+      btn.dataset.val = nextVal;
+      btn.className = 'jadwal-day-btn ' + (nextVal === '1' ? 'st-on' : nextVal === 'C' ? 'st-cuti' : nextVal === 'E' ? 'st-dinas' : 'st-off');
+      btn.innerHTML = `${day}<br><strong>${nextVal}</strong>`;
+
+      // Update cache lokal
+      const opObj = month.operators.find(o => o.rowIndex === rowIndex);
+      if (opObj) opObj.days[day - 1] = nextVal;
+
+      await enqueueAndSync({
+        type: 'UPDATE_JADWAL',
+        rowIndex,
+        day,
+        value: nextVal
+      });
+    });
+  });
+}

@@ -157,7 +157,7 @@
     <section id="tab-maintenance" class="tab-panel">
       <div class="section-head">
         <h2>Temuan Maintenance</h2>
-        <p>Catat kerusakan, anomali, dan tindak lanjut peralatan</p>
+        <p>Catat kerusakan, inspeksi, foto otomatis ke Drive &amp; hyperlink Sheet</p>
       </div>
 
       <form id="form-maintenance" class="card form-card">
@@ -167,7 +167,7 @@
             <input type="date" id="maint-date" required />
           </div>
           <div class="form-group">
-            <label for="maint-location">Lokasi / Port</label>
+            <label for="maint-location">Lokasi / Jetty</label>
             <select id="maint-location" required>
               <option value="Port 3">Port 3</option>
               <option value="Port 4">Port 4</option>
@@ -180,38 +180,59 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="maint-unit">Unit / Peralatan</label>
-          <input type="text" id="maint-unit" placeholder="Contoh: Shore Connection Box, Kabel 3 Phase, Breaker" required />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="maint-unit">Aset / Peralatan</label>
+            <input type="text" id="maint-unit" placeholder="Contoh: Cable reel, Shore Box" required />
+          </div>
+          <div class="form-group">
+            <label for="maint-jenis">Jenis Laporan</label>
+            <select id="maint-jenis" required>
+              <option value="Temuan Defect">Temuan Defect</option>
+              <option value="Inspeksi Rutin">Inspeksi Rutin</option>
+              <option value="Preventive Maintenance">Preventive Maintenance</option>
+              <option value="Perbaikan">Perbaikan</option>
+            </select>
+          </div>
         </div>
 
         <div class="form-row">
-          <div class="form-group">
-            <label for="maint-priority">Prioritas</label>
-            <select id="maint-priority" required>
-              <option value="HIGH">🔴 HIGH (Urgent)</option>
-              <option value="MEDIUM" selected>🟡 MEDIUM</option>
-              <option value="LOW">🟢 LOW</option>
-            </select>
-          </div>
           <div class="form-group">
             <label for="maint-status">Status</label>
             <select id="maint-status" required>
               <option value="OPEN">OPEN</option>
               <option value="IN PROGRESS">IN PROGRESS</option>
-              <option value="RESOLVED">RESOLVED</option>
+              <option value="CLOSED">CLOSED</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label for="maint-pic">Tanggal Closed &amp; PIC</label>
+            <input type="text" id="maint-pic" placeholder="Contoh: 10 Des 2026 - Rifky" required />
           </div>
         </div>
 
         <div class="form-group">
-          <label for="maint-desc">Deskripsi Temuan</label>
-          <textarea id="maint-desc" rows="3" placeholder="Jelaskan kondisi kerusakan atau tindakan yang dibutuhkan..." required></textarea>
+          <label for="maint-desc">Detail Temuan</label>
+          <textarea id="maint-desc" rows="2" placeholder="Jelaskan kondisi kerusakan atau temuan..." required></textarea>
         </div>
 
         <div class="form-group">
-          <label for="maint-pic">Pelapor / PIC</label>
-          <input type="text" id="maint-pic" placeholder="Nama pelapor" required />
+          <label for="maint-action">Tindakan Perbaikan</label>
+          <textarea id="maint-action" rows="2" placeholder="Tindakan yang dilakukan (misal: Greasing, Ganti MCB, dll)"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="maint-photo">Dokumentasi Foto (Auto Upload Drive &amp; Hyperlink)</label>
+          <input type="file" id="maint-photo" accept="image/*" capture="environment" />
+          <div id="maint-photo-preview" class="photo-preview hidden">
+            <img id="maint-photo-img" alt="Preview Foto Maintenance" />
+            <button type="button" id="btn-clear-photo" class="btn-sync-mini">Hapus Foto</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="maint-remarks">Remarks</label>
+          <input type="text" id="maint-remarks" placeholder="Catatan tambahan (misal: By Alpan &amp; Andi)" />
         </div>
 
         <button type="submit" class="btn-primary btn-warning">Catat Temuan Maintenance</button>
@@ -241,7 +262,45 @@
       </div>
     </section>
 
-    <!-- TAB 4: MONITOR (KERANGKA) -->
+    <!-- TAB 4: JADWAL OPS -->
+    <section id="tab-jadwal" class="tab-panel">
+      <div class="section-head">
+        <h2>Jadwal OPS</h2>
+        <p>Lihat &amp; edit roster kerja operator (sinkron langsung ke Sheet)</p>
+      </div>
+      <div class="card">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="jadwal-month-select">Pilih Bulan</label>
+            <select id="jadwal-month-select">
+              <option value="">Memuat daftar bulan...</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:flex;align-items:flex-end;">
+            <button type="button" id="btn-reload-jadwal" class="btn-secondary">🔄 Muat Ulang</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-bottom:10px;">Tap kotak tanggal untuk ubah status: <strong>1</strong> (On-Duty), <strong>C</strong> (Cuti), <strong>E</strong> (Dinas Luar), <strong>.</strong> (Off-Duty)</p>
+        <div id="jadwal-container" class="jadwal-container empty-state">
+          Tekan "Muat Ulang" untuk mengambil data dari Google Sheets.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: INVENTORY (TAHAP PENGEMBANGAN) -->
+    <section id="tab-inventory" class="tab-panel">
+      <div class="section-head">
+        <h2>Inventory</h2>
+        <p>Logbook &amp; Monitoring Peralatan</p>
+      </div>
+      <div class="card" style="text-align:center;padding:28px 16px;">
+        <div style="font-size:2.2rem;margin-bottom:8px;">🚧</div>
+        <h3 style="margin-bottom:6px;">Tahap Pengembangan</h3>
+        <p class="muted">Fitur Logbook &amp; Monitoring Inventory sedang dalam tahap pengembangan dan akan segera hadir.</p>
+      </div>
+    </section>
+
+    <!-- TAB 6: MONITOR (KERANGKA) -->
     <section id="tab-monitor" class="tab-panel">
       <div class="section-head">
         <h2>Monitor Dashboard</h2>
@@ -281,7 +340,15 @@
     </button>
     <button class="nav-item" data-target="tab-maintenance">
       <span class="nav-icon">🛠️</span>
-      <span class="nav-label">Maintenance</span>
+      <span class="nav-label">Maint</span>
+    </button>
+    <button class="nav-item" data-target="tab-jadwal">
+      <span class="nav-icon">📅</span>
+      <span class="nav-label">Jadwal</span>
+    </button>
+    <button class="nav-item" data-target="tab-inventory">
+      <span class="nav-icon">📦</span>
+      <span class="nav-label">Inventory</span>
     </button>
     <button class="nav-item" data-target="tab-logbook">
       <span class="nav-icon">📖</span>
