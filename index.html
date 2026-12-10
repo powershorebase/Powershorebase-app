@@ -249,11 +249,11 @@
       </div>
     </section>
 
-    <!-- TAB 3: LOGBOOK (KERANGKA) -->
+    <!-- TAB 3: LOGBOOK (TAHAP PENGEMBANGAN) -->
     <section id="tab-logbook" class="tab-panel">
       <div class="section-head">
         <h2>Logbook Kapal Konek</h2>
-        <p>Otomatis terfilter dari Daily Report berstatus KONEK</p>
+        <p>🚧 Tahap Pengembangan — Sinkronisasi penuh dengan Sheet sedang disiapkan</p>
       </div>
       <div class="card list-card">
         <div id="logbook-list" class="item-list empty-state">
@@ -287,24 +287,101 @@
       </div>
     </section>
 
-    <!-- TAB 5: INVENTORY (TAHAP PENGEMBANGAN) -->
+    <!-- TAB 5: INVENTORY -->
     <section id="tab-inventory" class="tab-panel">
       <div class="section-head">
-        <h2>Inventory</h2>
-        <p>Logbook &amp; Monitoring Peralatan</p>
+        <h2>Inventory &amp; Spare Part</h2>
+        <p>Lihat, tambah &amp; edit stok barang (sinkron langsung ke Sheet)</p>
       </div>
-      <div class="card" style="text-align:center;padding:28px 16px;">
-        <div style="font-size:2.2rem;margin-bottom:8px;">🚧</div>
-        <h3 style="margin-bottom:6px;">Tahap Pengembangan</h3>
-        <p class="muted">Fitur Logbook &amp; Monitoring Inventory sedang dalam tahap pengembangan dan akan segera hadir.</p>
+
+      <div class="card">
+        <div class="form-row">
+          <div class="form-group" style="flex:2;">
+            <input type="text" id="inv-search" placeholder="🔍 Cari nama barang, kode, atau lokasi...">
+          </div>
+          <div class="form-group" style="display:flex;gap:6px;">
+            <button type="button" id="btn-reload-inv" class="btn-secondary">🔄 Muat</button>
+            <button type="button" id="btn-add-inv" class="btn-primary">➕ Tambah</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="inv-form-card" class="card hidden">
+        <h3 id="inv-form-title" style="margin-bottom:10px;">Tambah Barang</h3>
+        <form id="form-inventory">
+          <input type="hidden" id="inv-row-index" value="">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inv-kode">Kode Item</label>
+              <input type="text" id="inv-kode" placeholder="Auto jika kosong (INV-XXX)">
+            </div>
+            <div class="form-group">
+              <label for="inv-nama">Nama Barang *</label>
+              <input type="text" id="inv-nama" required placeholder="Contoh: Radio Icom IC-M37">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inv-kategori">Kategori</label>
+              <input type="text" id="inv-kategori" placeholder="Alat Kerja (Tidak Habis)" value="Alat Kerja (Tidak Habis)">
+            </div>
+            <div class="form-group">
+              <label for="inv-lokasi">Lokasi Simpan</label>
+              <input type="text" id="inv-lokasi" placeholder="Office - PO - Pabelokan">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inv-stok">Stok Terkini</label>
+              <input type="number" id="inv-stok" min="0" value="1">
+            </div>
+            <div class="form-group">
+              <label for="inv-satuan">Satuan</label>
+              <input type="text" id="inv-satuan" value="Unit" placeholder="Unit / Pcs / Set">
+            </div>
+            <div class="form-group">
+              <label for="inv-min">Batas Min</label>
+              <input type="number" id="inv-min" min="0" value="1">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inv-status">Status Stok / Kondisi</label>
+              <select id="inv-status">
+                <option value="TERSEDIA">TERSEDIA</option>
+                <option value="MENIPIS">MENIPIS</option>
+                <option value="HABIS">HABIS</option>
+                <option value="RUSAK">RUSAK</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="inv-tgl-pic">Tgl Update &amp; PIC</label>
+              <input type="text" id="inv-tgl-pic" placeholder="2026-12-10 - Operator">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="inv-remarks">Remarks</label>
+            <input type="text" id="inv-remarks" placeholder="Catatan tambahan (opsional)">
+          </div>
+          <div class="form-row" style="margin-top:10px;">
+            <button type="button" id="btn-cancel-inv" class="btn-secondary">Batal</button>
+            <button type="submit" id="btn-save-inv" class="btn-primary">💾 Simpan ke Sheet</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card list-card">
+        <div id="inventory-list" class="item-list empty-state">
+          Tekan "Muat" untuk mengambil data Inventory dari Google Sheets.
+        </div>
       </div>
     </section>
 
-    <!-- TAB 6: MONITOR (KERANGKA) -->
+    <!-- TAB 6: MONITOR (TAHAP PENGEMBANGAN) -->
     <section id="tab-monitor" class="tab-panel">
       <div class="section-head">
         <h2>Monitor Dashboard</h2>
-        <p>Ringkasan operasional & maintenance lokal</p>
+        <p>🚧 Tahap Pengembangan — Ringkasan operasional &amp; maintenance lokal</p>
       </div>
       <div class="kpi-grid">
         <div class="kpi-card">

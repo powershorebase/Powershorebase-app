@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initDailyForm();
   initMaintForm();
   initJadwalOps();
+  initInventory();
   initSettingsModal();
   initExport();
   renderAll();
@@ -521,6 +522,162 @@ function renderJadwalMonth() {
         day,
         value: nextVal
       });
+    });
+  });
+}
+
+// ==========================================
+// INVENTORY (LIHAT, TAMBAH, EDIT & SINKRON)
+// ==========================================
+let inventoryCache = [];
+
+function initInventory() {
+  const reloadBtn = document.getElementById('btn-reload-inv');
+  const addBtn = document.getElementById('btn-add-inv');
+  const cancelBtn = document.getElementById('btn-cancel-inv');
+  const formCard = document.getElementById('inv-form-card');
+  const form = document.getElementById('form-inventory');
+  const searchInput = document.getElementById('inv-search');
+  const invNav = document.querySelector('.nav-item[data-target="tab-inventory"]');
+
+  if (reloadBtn) reloadBtn.addEventListener('click', loadInventory);
+  if (addBtn) {
+    addBtn.addEventListener('click', () => openInventoryForm(null));
+  }
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', () => formCard.classList.add('hidden'));
+  }
+  if (searchInput) {
+    searchInput.addEventListener('input', () => renderInventory(searchInput.value));
+  }
+  if (invNav) {
+    invNav.addEventListener('click', () => {
+      if (inventoryCache.length === 0) loadInventory();
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rowIndex = document.getElementById('inv-row-index').value;
+      const payload = {
+        type: rowIndex ? 'UPDATE_INVENTORY' : 'ADD_INVENTORY',
+        rowIndex: rowIndex ? Number(rowIndex) : undefined,
+        kode: document.getElementById('inv-kode').value.trim(),
+        nama: document.getElementById('inv-nama').value.trim(),
+        kategori: document.getElementById('inv-kategori').value.trim(),
+        lokasi: document.getElementById('inv-lokasi').value.trim(),
+        stok: Number(document.getElementById('inv-stok').value || 0),
+        satuan: document.getElementById('inv-satuan').value.trim() || 'Unit',
+        minStok: Number(document.getElementById('inv-min').value || 0),
+        status: document.getElementById('inv-status').value,
+        tglUpdate: document.getElementById('inv-tgl-pic').value.trim(),
+        remarks: document.getElementById('inv-remarks').value.trim()
+      };
+
+      formCard.classList.add('hidden');
+      await enqueueAndSync(payload);
+      setTimeout(loadInventory, 1200);
+    });
+  }
+}
+
+function openInventoryForm(item) {
+  const formCard = document.getElementById('inv-form-card');
+  const titleEl = document.getElementById('inv-form-title');
+  const today = new Date().toISOString().slice(0, 10);
+
+  if (item) {
+    titleEl.textContent = `Edit Barang (${item.kode})`;
+    document.getElementById('inv-row-index').value = item.rowIndex;
+    document.getElementById('inv-kode').value = item.kode;
+    document.getElementById('inv-nama').value = item.nama;
+    document.getElementById('inv-kategori').value = item.kategori;
+    document.getElementById('inv-lokasi').value = item.lokasi;
+    document.getElementById('inv-stok').value = item.stok;
+    document.getElementById('inv-satuan').value = item.satuan;
+    document.getElementById('inv-min').value = item.minStok;
+    document.getElementById('inv-status').value = item.status || 'TERSEDIA';
+    document.getElementById('inv-tgl-pic').value = item.tglUpdate || today;
+    document.getElementById('inv-remarks').value = item.remarks || '';
+  } else {
+    titleEl.textContent = 'Tambah Barang Baru';
+    document.getElementById('inv-row-index').value = '';
+    document.getElementById('inv-kode').value = '';
+    document.getElementById('inv-nama').value = '';
+    document.getElementById('inv-kategori').value = 'Alat Kerja (Tidak Habis)';
+    document.getElementById('inv-lokasi').value = 'Office - PO - Pabelokan';
+    document.getElementById('inv-stok').value = '1';
+    document.getElementById('inv-satuan').value = 'Unit';
+    document.getElementById('inv-min').value = '1';
+    document.getElementById('inv-status').value = 'TERSEDIA';
+    document.getElementById('inv-tgl-pic').value = today;
+    document.getElementById('inv-remarks').value = '';
+  }
+  formCard.classList.remove('hidden');
+  formCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function loadInventory() {
+  const listEl = document.getElementById('inventory-list');
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) {
+    listEl.innerHTML = '<div class="empty-state">URL Apps Script belum diset.</div>';
+    return;
+  }
+
+  listEl.innerHTML = '<div class="empty-state">⏳ Mengambil data Inventory dari Google Sheets...</div>';
+  try {
+    const res = await fetch(`${scriptUrl}?action=inventory`);
+    const data = await res.json();
+    if (!data.ok || !Array.isArray(data.items)) {
+      throw new Error(data.error || 'Format data Inventory tidak valid');
+    }
+    inventoryCache = data.items;
+    const q = document.getElementById('inv-search')?.value || '';
+    renderInventory(q);
+  } catch (err) {
+    listEl.innerHTML = `<div class="empty-state">❌ Gagal memuat Inventory: ${err.message}</div>`;
+  }
+}
+
+function renderInventory(query = '') {
+  const listEl = document.getElementById('inventory-list');
+  const q = query.trim().toLowerCase();
+  const filtered = inventoryCache.filter(item => {
+    if (!q) return true;
+    return (
+      item.kode.toLowerCase().includes(q) ||
+      item.nama.toLowerCase().includes(q) ||
+      item.lokasi.toLowerCase().includes(q) ||
+      item.kategori.toLowerCase().includes(q)
+    );
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div class="empty-state">Tidak ada barang yang cocok.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(item => `
+    <div class="list-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+      <div style="flex:1;">
+        <div style="font-weight:600;">${item.kode} • ${item.nama}</div>
+        <div class="muted" style="font-size:0.85rem;">
+          Stok: <strong>${item.stok} ${item.satuan}</strong> (Min: ${item.minStok}) • <span class="badge">${item.status || 'TERSEDIA'}</span>
+        </div>
+        <div class="muted" style="font-size:0.8rem;">📍 ${item.lokasi || '-'} | ${item.kategori || '-'}</div>
+        ${item.remarks ? `<div class="muted" style="font-size:0.8rem;">📝 ${item.remarks}</div>` : ''}
+      </div>
+      <button type="button" class="btn-secondary btn-edit-inv" data-row="${item.rowIndex}" style="padding:6px 10px;font-size:0.82rem;">✏️ Edit</button>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('.btn-edit-inv').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = Number(btn.dataset.row);
+      const item = inventoryCache.find(x => x.rowIndex === row);
+      if (item) openInventoryForm(item);
     });
   });
 }

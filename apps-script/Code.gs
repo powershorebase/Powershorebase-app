@@ -59,6 +59,38 @@ function doGet(e) {
 
       return ContentService.createTextOutput(JSON.stringify({ ok: true, months: months }))
         .setMimeType(ContentService.MimeType.JSON);
+    } else if (action === 'inventory') {
+      const sheet = ss.getSheetByName('Inventory');
+      if (!sheet) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Tab Inventory tidak ditemukan' }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+      const lastRow = sheet.getLastRow();
+      const items = [];
+      if (lastRow >= 3) {
+        const values = sheet.getRange(3, 1, lastRow - 2, 11).getDisplayValues();
+        for (let i = 0; i < values.length; i++) {
+          const r = values[i];
+          const kode = String(r[1] || '').trim();
+          const nama = String(r[2] || '').trim();
+          if (!kode && !nama) continue;
+          items.push({
+            rowIndex: i + 3,
+            kode: kode,
+            nama: nama,
+            kategori: String(r[3] || '').trim(),
+            lokasi: String(r[4] || '').trim(),
+            stok: String(r[5] || '').trim(),
+            satuan: String(r[6] || '').trim(),
+            minStok: String(r[7] || '').trim(),
+            status: String(r[8] || '').trim(),
+            tglUpdate: String(r[9] || '').trim(),
+            remarks: String(r[10] || '').trim()
+          });
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, items: items }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
 
     return ContentService.createTextOutput(JSON.stringify({ ok: true, status: 'Powershorebase API Ready' }))
@@ -142,6 +174,40 @@ function doPost(e) {
         throw new Error('Parameter UPDATE_JADWAL tidak valid');
       }
       sheet.getRange(rowIndex, 4 + day).setValue(val);
+    } else if (data.type === 'ADD_INVENTORY') {
+      const sheet = ss.getSheetByName('Inventory');
+      if (!sheet) throw new Error('Tab Inventory tidak ditemukan');
+      const kode = String(data.kode || '').trim() || ('INV-' + String(Math.max(1, sheet.getLastRow() - 1)).padStart(3, '0'));
+      sheet.appendRow([
+        '',
+        kode,
+        String(data.nama || '').trim(),
+        String(data.kategori || '').trim(),
+        String(data.lokasi || '').trim(),
+        data.stok !== undefined ? data.stok : 0,
+        String(data.satuan || 'Unit').trim(),
+        data.minStok !== undefined ? data.minStok : 1,
+        String(data.status || 'TERSEDIA').trim(),
+        String(data.tglUpdate || '').trim(),
+        String(data.remarks || '').trim()
+      ]);
+    } else if (data.type === 'UPDATE_INVENTORY') {
+      const sheet = ss.getSheetByName('Inventory');
+      if (!sheet) throw new Error('Tab Inventory tidak ditemukan');
+      const rowIndex = Number(data.rowIndex);
+      if (!rowIndex || rowIndex < 3) throw new Error('rowIndex Inventory tidak valid');
+      sheet.getRange(rowIndex, 2, 1, 10).setValues([[
+        String(data.kode || '').trim(),
+        String(data.nama || '').trim(),
+        String(data.kategori || '').trim(),
+        String(data.lokasi || '').trim(),
+        data.stok !== undefined ? data.stok : 0,
+        String(data.satuan || 'Unit').trim(),
+        data.minStok !== undefined ? data.minStok : 1,
+        String(data.status || 'TERSEDIA').trim(),
+        String(data.tglUpdate || '').trim(),
+        String(data.remarks || '').trim()
+      ]]);
     }
 
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
