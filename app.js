@@ -202,7 +202,7 @@ function renderDailyList() {
         <span class="tag ${r.status === 'KONEK' ? 'tag-konek' : 'tag-tidak'}">${r.status}</span>
       </div>
       <div class="list-item-sub">
-        ${r.date} • Shift ${r.shift} • Op: ${r.operator}
+        ${r.date} • ${r.statusSandar || 'SANDAR'} • Op: ${r.operator}
         ${r.status === 'KONEK' ? `• ${r.kwh} kWh` : ''}
       </div>
     </div>
